@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>زاد — مطابخ منزلية وتوصيل</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #0f172a;
+        color: #f8fafc;
+        margin: 0;
+        padding: 20px;
+      }
+      .card {
+        max-width: 720px;
+        margin: 0 auto;
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 14px;
+        padding: 20px;
+      }
+      h1 {
+        margin-top: 0;
+        font-size: 1.5rem;
+      }
+      .status {
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: #0f172a;
+        border: 1px solid #334155;
+        margin-bottom: 16px;
+        font-size: 0.95rem;
+      }
+      .item {
+        background: #0f172a;
+        padding: 12px 14px;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        border: 1px solid #273549;
+      }
+      .muted {
+        color: #94a3b8;
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>زاد (Zad)</h1>
+      <p class="muted">منصة المطابخ والطلبات — ربط مباشر مع قاعدة بيانات Supabase</p>
+      <div id="status" class="status">جاري التحقق من الاتصال بقاعدة البيانات...</div>
+      <div id="kitchens"></div>
+    </div>
+
+    <script>
+      const SUPABASE_URL = "https://nyuagalrllwbcwryupz.supabase.co";
+      const SUPABASE_ANON_KEY = "sb_publishable_IjSyfJKFb_wU8Hc-W-LUrw_mf9SLDSX";
+
+      const statusEl = document.getElementById("status");
+      const kitchensEl = document.getElementById("kitchens");
+
+      async function initZad() {
+        try {
+          if (!window.supabase) {
+            statusEl.textContent = "تعذر تحميل مكتبة Supabase.";
+            return;
+          }
+          const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          const { data, error } = await client
+            .from("kitchens")
+            .select("id, name, neighborhood, prep_minutes, is_open")
+            .limit(20);
+
+          if (error) {
+            statusEl.textContent = "تم الاتصال ولكن يرجى مراجعة صلاحيات الجدول (RLS): " + error.message;
+            return;
+          }
+
+          statusEl.textContent = "متصل بنجاح بقاعدة بيانات Supabase (مشروع zad). عدد المطابخ المسجلة: " + (data?.length ?? 0);
+
+          if (!data || data.length === 0) {
+            kitchensEl.innerHTML = '<p class="muted">لا توجد مطابخ مضافة في جدول kitchens بعد.</p>';
+            return;
+          }
+
+          kitchensEl.innerHTML = data
+            .map(
+              (k) => `
+              <div class="item">
+                <strong>${k.name}</strong> — <span class="muted">${k.neighborhood}</span>
+                <div class="muted">وقت التحضير: ${k.prep_minutes} دقيقة | الحالة: ${k.is_open ? "مفتوح" : "مغلق"}</div>
+              </div>
+            `
+            )
+            .join("");
+        } catch (err) {
+          statusEl.textContent = "حدث خطأ غير متوقع: " + (err?.message || err);
+        }
+      }
+
+      initZad();
+    </script>
+  </body>
+</html>
